@@ -125,6 +125,40 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  // VK Mini Apps must receive VKWebAppInit. Load the official browser bridge
+  // without blocking the app shell; in a regular browser this safely does nothing.
+  useEffect(() => {
+    const w = window as Window & {
+      vkBridge?: { send: (method: string) => Promise<unknown> };
+    };
+    const init = () => {
+      w.vkBridge?.send("VKWebAppInit").catch((error) => {
+        console.info("VK Bridge is unavailable outside the VK client.", error);
+      });
+    };
+
+    if (w.vkBridge) {
+      init();
+      return;
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[data-vk-bridge="true"]',
+    );
+    if (existing) {
+      existing.addEventListener("load", init, { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js";
+    script.async = true;
+    script.dataset.vkBridge = "true";
+    script.onload = init;
+    script.onerror = () => console.error("Failed to load VK Bridge.");
+    document.head.appendChild(script);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <SessionProvider><Outlet /></SessionProvider> breaks all child routes. */}
