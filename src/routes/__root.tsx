@@ -151,7 +151,7 @@ function RootComponent() {
     }
 
     const script = document.createElement("script");
-    script.src = "https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js";
+    script.src = "https://unpkg.com/@vkontakte/vk-bridge@2.14.2/dist/browser.min.js";
     script.async = true;
     script.dataset.vkBridge = "true";
     script.onload = init;
